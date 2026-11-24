@@ -5,6 +5,7 @@ import { CasesRoutingModule } from './cases-routing.module';
 import { Cases } from './cases';
 import { CaseCreate } from './case-create/case-create';
 import { CaseEdit } from './case-edit/case-edit';
+import { TerminatedCases } from './terminated-cases/terminated-cases';
 import { MaterialModule } from '../../shared/material.module';
 import { SharedModule } from '../../shared/shared.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -17,6 +18,7 @@ import { ProceduralNoteDialog } from './case-edit/procedural-note-dialog/procedu
     Cases,
     CaseCreate,
     CaseEdit,
+    TerminatedCases,
     ProcessStageDialog,
     ProceduralNoteDialog
   ],

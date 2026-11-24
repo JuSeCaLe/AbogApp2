@@ -14,6 +14,8 @@ import { RolesService } from '../../../core/services/roles.service';
 import { ObligationTypeService } from '../../../core/services/obligation-type.service';
 import { ObligationType } from '../../../core/models/obligation-type.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { CoordinatorService } from '../../../core/services/coordinator.service';
+import { Coordinator } from '../../../core/models/coordinator.model';
 
 type DemandanteRoleOption = { id: string; name: string };
 
@@ -40,6 +42,10 @@ export class CaseCreate implements OnInit {
   demandanteRoles: DemandanteRoleOption[] = [];
   obligationTypes: ObligationType[] = [];
 
+  // Coordinador: solo aplica a casos de restitución del demandante
+  // Davivienda (ver isDaviviendaRestitucion más abajo).
+  coordinators: Coordinator[] = [];
+
   constructor(
     private fb: FormBuilder,
     private caseService: CaseService,
@@ -48,6 +54,7 @@ export class CaseCreate implements OnInit {
     private processTypeService: ProcessTypeService,
     private rolesService: RolesService,
     private obligationTypeService: ObligationTypeService,
+    private coordinatorService: CoordinatorService,
     private personService: PersonService,
     private auth: AuthService,
     private router: Router,
@@ -72,6 +79,13 @@ export class CaseCreate implements OnInit {
 
     this.loadDemandanteRoles();
     this.obligationTypeService.refresh().subscribe(r => this.obligationTypes = r);
+
+    // Solo se pide el catálogo si el usuario puede llegar a necesitarlo (el
+    // endpoint es admin-o-Davivienda, ver CoordinadoresController): evita un
+    // 403 innecesario para usuarios de otros demandantes (Bancolombia/BBVA).
+    if (this.auth.hasRole('r-admin') || this.auth.hasRole('Davivienda')) {
+      this.coordinatorService.refresh().subscribe(r => this.coordinators = r.filter(x => x.active));
+    }
 
     this.caseForm.get('process.court')!.valueChanges.subscribe((courtName: string) => {
       const found = this.courts.find(c => c.name === courtName);
@@ -121,11 +135,29 @@ export class CaseCreate implements OnInit {
     }
   }
 
+  // Solo las restituciones del demandante Davivienda usan coordinador (ver
+  // CoordinadoresController/Coordinador.cs): se decide por nombre, no por
+  // id fijo, ya que el id lo genera cada ambiente al sembrar los roles.
+  get isDaviviendaRestitucion(): boolean {
+    const demandanteId = this.caseForm.get('partiesInfo.demandanteRoleId')?.value;
+    const role = this.demandanteRoles.find(d => d.id === demandanteId);
+    const isDavivienda = !!role && role.name.trim().toLowerCase() === 'davivienda';
+
+    const processType = String(this.caseForm.get('process.processType')?.value || '');
+    const isRestitucion = processType.toUpperCase().includes('RESTITU');
+
+    return isDavivienda && isRestitucion;
+  }
+
   buildForm() {
     this.caseForm = this.fb.group({
       // Solo se puede fijar al crear el caso; una vez creado queda de solo
       // lectura (ver ngOnInit, deshabilita el control en modo edición).
       folderNumber: [''],
+
+      // Solo aplica a casos de restitución del demandante Davivienda (ver
+      // isDaviviendaRestitucion); para el resto de casos queda en null.
+      coordinatorId: [null],
 
       process: this.fb.group({
         // No es obligatorio al crear: muchos casos aún no tienen número de
@@ -219,6 +251,7 @@ export class CaseCreate implements OnInit {
   // ---------- Load ----------
   loadCase(c: Case) {
     this.caseForm.get('folderNumber')?.setValue(c.folderNumber ?? '');
+    this.caseForm.get('coordinatorId')?.setValue(c.coordinatorId ?? null);
 
     // process (incluye filedAt/observations si existen; no rompe si no)
     this.caseForm.get('process')?.patchValue(c.process as any);
@@ -281,6 +314,11 @@ export class CaseCreate implements OnInit {
       return;
     }
 
+    if (this.isDaviviendaRestitucion && !this.caseForm.get('coordinatorId')?.value) {
+      alert('Seleccione el coordinador asignado.');
+      return;
+    }
+
     const v = this.caseForm.getRawValue();
 
     // Construye obligations string compatible + mantiene items para editar
@@ -325,6 +363,7 @@ export class CaseCreate implements OnInit {
       id: this.editingId || 0,
       demandanteRoleId: v.partiesInfo.demandanteRoleId,
       folderNumber: String(v.folderNumber || '').trim() || undefined,
+      coordinatorId: this.isDaviviendaRestitucion ? (v.coordinatorId || undefined) : undefined,
 
       // process incluye filedAt/observations sin romper el resto
       process: {

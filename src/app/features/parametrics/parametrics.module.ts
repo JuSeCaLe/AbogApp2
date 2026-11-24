@@ -11,6 +11,8 @@ import { ProcessTypeList } from './process-types/process-types-list/process-type
 import { MemorialTemplatesList } from './memorial-templates/memorial-templates-list/memorial-templates-list';
 import { MemorialTemplateDialog } from './memorial-templates/memorial-template-dialog/memorial-template-dialog';
 import { CaseBulkImport } from './case-bulk-import/case-bulk-import';
+import { CoordinatorsList } from './coordinators/coordinators-list/coordinators-list';
+import { CoordinatorsForm } from './coordinators/coordinators-form/coordinators-form';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MaterialModule } from '../../shared/material.module';
 import { SharedModule } from '../../shared/shared.module';
@@ -25,7 +27,9 @@ import { SharedModule } from '../../shared/shared.module';
     ProcessTypeList,
     MemorialTemplatesList,
     MemorialTemplateDialog,
-    CaseBulkImport
+    CaseBulkImport,
+    CoordinatorsList,
+    CoordinatorsForm
   ],
   imports: [
     CommonModule,

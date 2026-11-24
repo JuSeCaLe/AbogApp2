@@ -1,11 +1,14 @@
 import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/core';
 import { CaseService } from '../../core/services/case.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Router } from '@angular/router';
 import { Case } from '../../core/models/case.model';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-cases',
@@ -19,21 +22,51 @@ export class Cases implements OnInit, AfterViewInit {
   dataSource = new MatTableDataSource<Case>([]);
 
   filterRadicado = '';
+  filterNombre = '';
+  filterDocumento = '';
+
+  // Filtros por Nombre/Documento y columna de Coordinador: solo tienen
+  // sentido para quien administra casos de restitución de Davivienda (ver
+  // sidebar.html / coordinators parametric) — para el resto de usuarios el
+  // listado queda igual que antes (solo filtro por Radicado).
+  get showCoordinatorFeature(): boolean {
+    return this.auth.hasRole('r-admin') || this.auth.hasRole('Davivienda');
+  }
+
+  get isAdmin(): boolean {
+    return this.auth.hasRole('r-admin');
+  }
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  constructor(private caseService: CaseService, private router: Router) { }
+  constructor(private caseService: CaseService, private auth: AuthService, private router: Router, private dialog: MatDialog) { }
 
   ngOnInit() {
+    this.displayedColumns = [
+      'defendantName', 'document',
+      ...(this.showCoordinatorFeature ? ['coordinator'] : []),
+      'observationsCount', 'alert',
+      ...(this.isAdmin ? ['delete'] : []),
+      'actions'
+    ];
+
+    // Los casos terminados viven solo en /cases/terminated (ver
+    // TerminatedCases) — acá se excluyen tanto del listado como de
+    // cualquier filtro, no solo se ocultan visualmente.
     this.caseService.getCases().subscribe(cases => {
-      this.dataSource.data = cases;
+      this.dataSource.data = cases.filter(c => !this.caseService.isTerminated(c));
     });
 
     this.dataSource.filterPredicate = (c: Case, filter: string) => {
+      const f = JSON.parse(filter || '{}');
       const radicado = c.process.radicado?.toLowerCase() || '';
+      const name = this.getDefendantName(c).toLowerCase();
+      const document = this.getDocument(c).toLowerCase();
 
-      return radicado.includes(filter);
+      return (!f.radicado || radicado.includes(f.radicado)) &&
+        (!f.nombre || name.includes(f.nombre)) &&
+        (!f.documento || document.includes(f.documento));
     };
 
     this.dataSource.sortingDataAccessor = (c: Case, column: string) => {
@@ -42,6 +75,8 @@ export class Cases implements OnInit, AfterViewInit {
           return this.getDefendantName(c).toLowerCase();
         case 'document':
           return this.getDocument(c).toLowerCase();
+        case 'coordinator':
+          return this.getCoordinatorName(c).toLowerCase();
         case 'observationsCount':
           return this.getObservationsCount(c);
         default:
@@ -56,7 +91,11 @@ export class Cases implements OnInit, AfterViewInit {
   }
 
   applyFilters() {
-    this.dataSource.filter = this.filterRadicado.trim().toLowerCase();
+    this.dataSource.filter = JSON.stringify({
+      radicado: this.filterRadicado.trim().toLowerCase(),
+      nombre: this.filterNombre.trim().toLowerCase(),
+      documento: this.filterDocumento.trim().toLowerCase()
+    });
 
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
@@ -65,7 +104,13 @@ export class Cases implements OnInit, AfterViewInit {
 
   clearFilters() {
     this.filterRadicado = '';
+    this.filterNombre = '';
+    this.filterDocumento = '';
     this.applyFilters();
+  }
+
+  getCoordinatorName(c: Case): string {
+    return c.coordinatorName || '-';
   }
 
   getDefendant(c: Case): any | null {
@@ -116,6 +161,28 @@ export class Cases implements OnInit, AfterViewInit {
 
   newCase() {
     this.router.navigate(['/cases/new']);
+  }
+
+  // Solo un admin ve el botón (ver cases.html); el backend también lo exige
+  // por su cuenta, esto no es la única barrera.
+  deleteCase(c: Case) {
+    const ref = this.dialog.open(ConfirmDialog, {
+      width: '420px',
+      panelClass: 'confirm-dialog-panel',
+      data: {
+        title: 'Eliminar caso',
+        message: `¿Seguro que deseas eliminar el caso de "${this.getDefendantName(c)}"?\nEsta acción NO se puede deshacer.`,
+        confirmText: 'Eliminar',
+        cancelText: 'Cancelar'
+      }
+    });
+
+    ref.afterClosed().subscribe((ok: boolean) => {
+      if (!ok) return;
+      this.caseService.deleteCase(c.id).subscribe(() => {
+        this.dataSource.data = this.dataSource.data.filter(x => x.id !== c.id);
+      });
+    });
   }
 
   exporting = false;

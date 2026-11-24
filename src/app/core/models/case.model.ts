@@ -68,6 +68,10 @@ export interface Case {
   folderNumber?: string;
   driveFolderId?: string;
   driveFolderUrl?: string;
+  // Solo aplica a casos de restitución del demandante Davivienda (ver
+  // CoordinatorService / case-create.ts).
+  coordinatorId?: string;
+  coordinatorName?: string;
   process: ProcessInfo;
   partiesInfo: PartyInfo[];
   financialInfo?: FinancialInfo;

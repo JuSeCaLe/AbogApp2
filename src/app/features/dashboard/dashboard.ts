@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { CaseService } from '../../core/services/case.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Case } from '../../core/models/case.model';
 
 type RichCase = Case & { alertColor: 'red' | 'orange' | 'green'; nextDueDate: Date | null };
@@ -24,16 +25,26 @@ export class Dashboard implements OnInit {
   estadoFilter: EstadoFilter = 'all';
   processTypeFilter: string | null = null;
   courtFilter: string | null = null;
+  coordinatorFilter: string | null = null;
+
+  // Mismo criterio que en Casos: el filtro por Coordinador solo tiene
+  // sentido para quien ve casos de restitución de Davivienda.
+  get showCoordinatorFeature(): boolean {
+    return this.auth.hasRole('r-admin') || this.auth.hasRole('Davivienda');
+  }
 
   constructor(
     private caseService: CaseService,
+    private auth: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
+    // Los casos terminados ya no se muestran acá — viven solo en el módulo
+    // de Casos terminados (ver TerminatedCases).
     this.caseService.getCases().subscribe(c => {
-      this.cases = c as RichCase[];
+      this.cases = c.filter(x => !this.caseService.isTerminated(x)) as RichCase[];
       this.loading = false;
       this.cdr.detectChanges();
     });
@@ -51,6 +62,10 @@ export class Dashboard implements OnInit {
     return this.uniqueSorted(this.cases.map(c => c.process?.court));
   }
 
+  get coordinatorOptions(): string[] {
+    return this.uniqueSorted(this.cases.map(c => c.coordinatorName));
+  }
+
   private uniqueSorted(values: (string | undefined)[]): string[] {
     const set = new Set(values.filter((v): v is string => !!v));
     return [...set].sort((a, b) => a.localeCompare(b));
@@ -61,7 +76,8 @@ export class Dashboard implements OnInit {
   private get filteredCases(): RichCase[] {
     return this.cases.filter(c =>
       (!this.processTypeFilter || c.process?.processType === this.processTypeFilter) &&
-      (!this.courtFilter || c.process?.court === this.courtFilter)
+      (!this.courtFilter || c.process?.court === this.courtFilter) &&
+      (!this.coordinatorFilter || c.coordinatorName === this.coordinatorFilter)
     );
   }
 
@@ -74,13 +90,14 @@ export class Dashboard implements OnInit {
   get showOk(): boolean { return this.estadoFilter === 'all' || this.estadoFilter === 'green'; }
 
   get hasActiveFilters(): boolean {
-    return this.estadoFilter !== 'all' || !!this.processTypeFilter || !!this.courtFilter;
+    return this.estadoFilter !== 'all' || !!this.processTypeFilter || !!this.courtFilter || !!this.coordinatorFilter;
   }
 
   clearFilters(): void {
     this.estadoFilter = 'all';
     this.processTypeFilter = null;
     this.courtFilter = null;
+    this.coordinatorFilter = null;
   }
 
   getDefendantName(c: Case): string {

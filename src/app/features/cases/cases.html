@@ -7,6 +7,18 @@
     <input matInput [(ngModel)]="filterRadicado" (keyup)="applyFilters()">
   </mat-form-field>
 
+  <ng-container *ngIf="showCoordinatorFeature">
+    <mat-form-field>
+      <mat-label>Nombre</mat-label>
+      <input matInput [(ngModel)]="filterNombre" (keyup)="applyFilters()">
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Documento</mat-label>
+      <input matInput [(ngModel)]="filterDocumento" (keyup)="applyFilters()">
+    </mat-form-field>
+  </ng-container>
+
   <button mat-button type="button" (click)="clearFilters()">
     Limpiar
   </button>
@@ -35,6 +47,11 @@
       <td mat-cell *matCellDef="let c">{{ getDocument(c) }}</td>
     </ng-container>
 
+    <ng-container matColumnDef="coordinator">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Coordinador</th>
+      <td mat-cell *matCellDef="let c">{{ getCoordinatorName(c) }}</td>
+    </ng-container>
+
     <ng-container matColumnDef="observationsCount">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Observaciones</th>
       <td mat-cell *matCellDef="let c">{{ getObservationsCount(c) }}</td>
@@ -49,6 +66,15 @@
           [class.badge-green]="getAlertClass(c) === 'green'">
           {{ getAlertLabel(c) }}
         </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="delete">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let c">
+        <button mat-icon-button color="warn" matTooltip="Eliminar caso" (click)="deleteCase(c)">
+          <mat-icon>delete</mat-icon>
+        </button>
       </td>
     </ng-container>
 

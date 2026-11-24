@@ -37,6 +37,11 @@
 
         <span>·</span>
         <span>N° de carpeta {{ c.folderNumber || 'sin asignar' }}</span>
+
+        <ng-container *ngIf="c.coordinatorId || isDaviviendaRestitucion(c)">
+          <span>·</span>
+          <span>Coordinador {{ c.coordinatorName || 'sin asignar' }}</span>
+        </ng-container>
       </p>
 
       <p style="margin:8px 0 0 0;">

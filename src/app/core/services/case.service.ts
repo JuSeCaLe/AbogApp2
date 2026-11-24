@@ -38,6 +38,13 @@ export class CaseService {
     return this.http.put<Case>(`${this.baseUrl}/${c.id}`, this.toRequest(c)).pipe(map(updated => this.enrich([updated])[0]));
   }
 
+  // Solo un admin puede llamar esto con éxito (el backend lo exige); el
+  // botón de eliminar solo se muestra a un admin en la pantalla (ver
+  // cases.ts/html).
+  deleteCase(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
   addProcessStage(caseId: number, stage: CaseProcessStage): Observable<Case | undefined> {
     return this.http.post<Case>(`${this.baseUrl}/${caseId}/stages`, {
       stageDate: stage.createdAt,
@@ -163,6 +170,19 @@ export class CaseService {
     return 'red';
   }
 
+  // Un caso se considera "terminado" cuando la última etapa que le
+  // registraron (por id, mismo criterio que usa el backend para la "Etapa
+  // actual" del export a Excel) es la etapa "TERMINACIÓN" — ya existe en los
+  // tres catálogos actuales (Hipotecario, Restitución, Insolvencia), así que
+  // no depende de ningún campo nuevo, solo de las etapas que ya se cargan.
+  isTerminated(c: Case): boolean {
+    const stages = c.processStages;
+    if (!stages || stages.length === 0) return false;
+
+    const latest = [...stages].sort((a, b) => b.id - a.id)[0];
+    return (latest.stageName ?? '').trim().toUpperCase() === 'TERMINACIÓN';
+  }
+
   // ===============================
   // HELPERS
   // ===============================
@@ -170,6 +190,7 @@ export class CaseService {
   private toRequest(c: Case) {
     return {
       demandanteRoleId: c.demandanteRoleId,
+      coordinatorId: c.coordinatorId ?? null,
       process: c.process,
       partiesInfo: c.partiesInfo,
       financialInfo: c.financialInfo ?? null,

@@ -30,6 +30,14 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field *ngIf="showCoordinatorFeature" appearance="outline" subscriptSizing="dynamic" class="filter-field">
+        <mat-label>Coordinador</mat-label>
+        <mat-select [(ngModel)]="coordinatorFilter">
+          <mat-option [value]="null">Todos</mat-option>
+          <mat-option *ngFor="let c of coordinatorOptions" [value]="c">{{ c }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
       <button mat-button type="button" [disabled]="!hasActiveFilters" (click)="clearFilters()">
         Limpiar filtros
       </button>

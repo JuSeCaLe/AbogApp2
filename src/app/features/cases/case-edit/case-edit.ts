@@ -341,6 +341,14 @@ export class CaseEdit implements OnInit {
     });
   }
 
+  // Mismo criterio que case-create.ts: solo restituciones del demandante
+  // Davivienda muestran/usan coordinador.
+  isDaviviendaRestitucion(c: Case): boolean {
+    const isDavivienda = (c.demandanteRoleName ?? '').trim().toLowerCase() === 'davivienda';
+    const isRestitucion = (c.process?.processType ?? '').toUpperCase().includes('RESTITU');
+    return isDavivienda && isRestitucion;
+  }
+
   get defendantText(): string {
     const parties = this.caseData?.partiesInfo as any[];
     const defendant = parties?.find(p => p.processRole === 'DEMANDADO');

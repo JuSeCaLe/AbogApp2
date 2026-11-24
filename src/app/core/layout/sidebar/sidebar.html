@@ -10,9 +10,17 @@
 
   <a mat-list-item
      routerLink="/cases"
-     routerLinkActive="nav-active">
+     routerLinkActive="nav-active"
+     [routerLinkActiveOptions]="{ exact: true }">
     <mat-icon>folder</mat-icon>
     <span>Casos</span>
+  </a>
+
+  <a mat-list-item
+     routerLink="/cases/terminated"
+     routerLinkActive="nav-active">
+    <mat-icon>task_alt</mat-icon>
+    <span>Casos terminados</span>
   </a>
 
   <a mat-list-item
@@ -46,6 +54,10 @@
       </a>
     </mat-expansion-panel>
 
+  </ng-container>
+
+  <ng-container *ngIf="auth.hasRole('r-admin')">
+
     <mat-expansion-panel>
       <mat-expansion-panel-header>
         <mat-panel-title>
@@ -73,6 +85,10 @@
       <a mat-list-item routerLink="/parametrics/caseBulkImport" routerLinkActive="nav-active">
         <mat-icon>upload_file</mat-icon>
         Carga masiva de casos
+      </a>
+      <a mat-list-item routerLink="/parametrics/coordinators" routerLinkActive="nav-active">
+        <mat-icon>supervisor_account</mat-icon>
+        Coordinadores
       </a>
     </mat-expansion-panel>
 

@@ -8,22 +8,31 @@ import { ProcessTypeList } from './process-types/process-types-list/process-type
 import { ProcessTypeForm } from './process-types/process-types-form/process-types-form';
 import { MemorialTemplatesList } from './memorial-templates/memorial-templates-list/memorial-templates-list';
 import { CaseBulkImport } from './case-bulk-import/case-bulk-import';
+import { CoordinatorsList } from './coordinators/coordinators-list/coordinators-list';
+import { CoordinatorsForm } from './coordinators/coordinators-form/coordinators-form';
+import { roleGuard } from '../../core/guards/role.guard';
+
+const adminOnly = { canMatch: [roleGuard], data: { roles: ['r-admin'] } };
 
 const routes: Routes = [
-  { path: 'courts', component: CourtsList },
-  { path: 'courts/new', component: CourtForm },
-  { path: 'courts/:id', component: CourtForm },
+  { path: 'courts', component: CourtsList, ...adminOnly },
+  { path: 'courts/new', component: CourtForm, ...adminOnly },
+  { path: 'courts/:id', component: CourtForm, ...adminOnly },
 
-  { path: 'obligationType', component: ObligationTypeList },
-  { path: 'obligationType/new', component: ObligationTypeForm },
-  { path: 'obligationType/:id', component: ObligationTypeForm },
+  { path: 'obligationType', component: ObligationTypeList, ...adminOnly },
+  { path: 'obligationType/new', component: ObligationTypeForm, ...adminOnly },
+  { path: 'obligationType/:id', component: ObligationTypeForm, ...adminOnly },
 
-  { path: 'processType', component: ProcessTypeList },
-  { path: 'processType/new', component: ProcessTypeForm },
-  { path: 'processType/:id', component: ProcessTypeForm },
+  { path: 'processType', component: ProcessTypeList, ...adminOnly },
+  { path: 'processType/new', component: ProcessTypeForm, ...adminOnly },
+  { path: 'processType/:id', component: ProcessTypeForm, ...adminOnly },
 
-  { path: 'memorialTemplates', component: MemorialTemplatesList },
-  { path: 'caseBulkImport', component: CaseBulkImport }
+  { path: 'memorialTemplates', component: MemorialTemplatesList, ...adminOnly },
+  { path: 'caseBulkImport', component: CaseBulkImport, ...adminOnly },
+
+  { path: 'coordinators', component: CoordinatorsList, ...adminOnly },
+  { path: 'coordinators/new', component: CoordinatorsForm, ...adminOnly },
+  { path: 'coordinators/:id', component: CoordinatorsForm, ...adminOnly }
 ];
 
 @NgModule({
