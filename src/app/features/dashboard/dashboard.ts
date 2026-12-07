@@ -1,11 +1,11 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { PageEvent } from '@angular/material/paginator';
 import { CaseService } from '../../core/services/case.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Case } from '../../core/models/case.model';
 
 type RichCase = Case & { alertColor: 'red' | 'orange' | 'green'; nextDueDate: Date | null };
-type EstadoFilter = 'all' | 'red' | 'orange' | 'green';
 
 @Component({
   selector: 'app-dashboard',
@@ -22,15 +22,29 @@ export class Dashboard implements OnInit {
   readonly okCols = ['defendant', 'processType', 'radicado', 'actions'];
 
   // ===== Filtros =====
-  estadoFilter: EstadoFilter = 'all';
   processTypeFilter: string | null = null;
   courtFilter: string | null = null;
   coordinatorFilter: string | null = null;
+  demandanteFilter: string | null = null;
+
+  // ===== Paginación por pestaña (Vencidos / Próximos a vencer / Al día) =====
+  // El tamaño de página es compartido entre las 3 tablas; el índice de
+  // página es independiente para que cambiar de pestaña no pierda el lugar.
+  pageSize = 5;
+  readonly pageSizeOptions = [5, 10, 25];
+  private urgentPageIndex = 0;
+  private upcomingPageIndex = 0;
+  private okPageIndex = 0;
 
   // Mismo criterio que en Casos: el filtro por Coordinador solo tiene
   // sentido para quien ve casos de restitución de Davivienda.
   get showCoordinatorFeature(): boolean {
     return this.auth.hasRole('r-admin') || this.auth.hasRole('Davivienda');
+  }
+
+  // Filtro por Demandante: solo lo ve el admin (igual que en Casos).
+  get isAdmin(): boolean {
+    return this.auth.hasRole('r-admin');
   }
 
   constructor(
@@ -66,6 +80,10 @@ export class Dashboard implements OnInit {
     return this.uniqueSorted(this.cases.map(c => c.coordinatorName));
   }
 
+  get demandanteOptions(): string[] {
+    return this.uniqueSorted(this.cases.map(c => c.demandanteRoleName));
+  }
+
   private uniqueSorted(values: (string | undefined)[]): string[] {
     const set = new Set(values.filter((v): v is string => !!v));
     return [...set].sort((a, b) => a.localeCompare(b));
@@ -77,7 +95,8 @@ export class Dashboard implements OnInit {
     return this.cases.filter(c =>
       (!this.processTypeFilter || c.process?.processType === this.processTypeFilter) &&
       (!this.courtFilter || c.process?.court === this.courtFilter) &&
-      (!this.coordinatorFilter || c.coordinatorName === this.coordinatorFilter)
+      (!this.coordinatorFilter || c.coordinatorName === this.coordinatorFilter) &&
+      (!this.demandanteFilter || c.demandanteRoleName === this.demandanteFilter)
     );
   }
 
@@ -85,19 +104,48 @@ export class Dashboard implements OnInit {
   get upcomingCases(): RichCase[] { return this.filteredCases.filter(c => c.alertColor === 'orange'); }
   get okCases(): RichCase[] { return this.filteredCases.filter(c => c.alertColor === 'green'); }
 
-  get showUrgent(): boolean { return this.estadoFilter === 'all' || this.estadoFilter === 'red'; }
-  get showUpcoming(): boolean { return this.estadoFilter === 'all' || this.estadoFilter === 'orange'; }
-  get showOk(): boolean { return this.estadoFilter === 'all' || this.estadoFilter === 'green'; }
+  get pagedUrgentCases(): RichCase[] { return this.paginate(this.urgentCases, this.urgentPageIndex); }
+  get pagedUpcomingCases(): RichCase[] { return this.paginate(this.upcomingCases, this.upcomingPageIndex); }
+  get pagedOkCases(): RichCase[] { return this.paginate(this.okCases, this.okPageIndex); }
+
+  private paginate(items: RichCase[], pageIndex: number): RichCase[] {
+    const start = pageIndex * this.pageSize;
+    return items.slice(start, start + this.pageSize);
+  }
+
+  onUrgentPage(e: PageEvent): void {
+    this.urgentPageIndex = e.pageIndex;
+    this.pageSize = e.pageSize;
+  }
+
+  onUpcomingPage(e: PageEvent): void {
+    this.upcomingPageIndex = e.pageIndex;
+    this.pageSize = e.pageSize;
+  }
+
+  onOkPage(e: PageEvent): void {
+    this.okPageIndex = e.pageIndex;
+    this.pageSize = e.pageSize;
+  }
 
   get hasActiveFilters(): boolean {
-    return this.estadoFilter !== 'all' || !!this.processTypeFilter || !!this.courtFilter || !!this.coordinatorFilter;
+    return !!this.processTypeFilter || !!this.courtFilter || !!this.coordinatorFilter || !!this.demandanteFilter;
+  }
+
+  // Cambiar cualquier filtro vuelve las 3 tablas a su primera página, para
+  // no quedar "varado" en una página que ya no tiene filas.
+  onFilterChange(): void {
+    this.urgentPageIndex = 0;
+    this.upcomingPageIndex = 0;
+    this.okPageIndex = 0;
   }
 
   clearFilters(): void {
-    this.estadoFilter = 'all';
     this.processTypeFilter = null;
     this.courtFilter = null;
     this.coordinatorFilter = null;
+    this.demandanteFilter = null;
+    this.onFilterChange();
   }
 
   getDefendantName(c: Case): string {

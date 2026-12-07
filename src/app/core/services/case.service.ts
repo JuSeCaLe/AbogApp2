@@ -154,6 +154,11 @@ export class CaseService {
   }
 
   private getAlertColor(c: Case): 'red' | 'orange' | 'green' {
+    // Mientras el caso esté en etapa SUSPENSIÓN (y no se haya levantado la
+    // suspensión), el conteo de días queda congelado: no pasa a "Por vencer"
+    // ni a "Vencido", así no infla esos conteos en el dashboard.
+    if (this.isSuspended(c)) return 'green';
+
     const ref = this.getRefDate(c);
     if (!ref) return 'green';
 
@@ -181,6 +186,22 @@ export class CaseService {
 
     const latest = [...stages].sort((a, b) => b.id - a.id)[0];
     return (latest.stageName ?? '').trim().toUpperCase() === 'TERMINACIÓN';
+  }
+
+  // La etapa "SUSPENSIÓN" agrupa tanto las causales de suspensión como la
+  // subetapa que la levanta ("LEVANTA SUSPENSIÓN PROCESO" — ver
+  // CatalogSeeder), así que no basta con mirar el stageName: si la última
+  // subetapa es esa, la suspensión ya se levantó y el conteo de días debe
+  // seguir normal desde esa fecha.
+  isSuspended(c: Case): boolean {
+    const stages = c.processStages;
+    if (!stages || stages.length === 0) return false;
+
+    const latest = [...stages].sort((a, b) => b.id - a.id)[0];
+    if ((latest.stageName ?? '').trim().toUpperCase() !== 'SUSPENSIÓN') return false;
+
+    const subStage = (latest.subStageName ?? '').trim().toUpperCase();
+    return !subStage.startsWith('LEVANTA');
   }
 
   // ===============================

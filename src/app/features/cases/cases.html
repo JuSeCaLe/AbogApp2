@@ -19,6 +19,14 @@
     </mat-form-field>
   </ng-container>
 
+  <mat-form-field *ngIf="isAdmin">
+    <mat-label>Demandante</mat-label>
+    <mat-select [(ngModel)]="filterDemandante" (selectionChange)="applyFilters()">
+      <mat-option [value]="null">Todos</mat-option>
+      <mat-option *ngFor="let d of demandanteOptions" [value]="d">{{ d }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
   <button mat-button type="button" (click)="clearFilters()">
     Limpiar
   </button>
@@ -45,6 +53,11 @@
     <ng-container matColumnDef="document">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>documento</th>
       <td mat-cell *matCellDef="let c">{{ getDocument(c) }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="demandante">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Demandante</th>
+      <td mat-cell *matCellDef="let c">{{ getDemandanteName(c) }}</td>
     </ng-container>
 
     <ng-container matColumnDef="coordinator">

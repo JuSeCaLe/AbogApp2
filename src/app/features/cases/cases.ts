@@ -24,6 +24,7 @@ export class Cases implements OnInit, AfterViewInit {
   filterRadicado = '';
   filterNombre = '';
   filterDocumento = '';
+  filterDemandante: string | null = null;
 
   // Filtros por Nombre/Documento y columna de Coordinador: solo tienen
   // sentido para quien administra casos de restitución de Davivienda (ver
@@ -37,6 +38,13 @@ export class Cases implements OnInit, AfterViewInit {
     return this.auth.hasRole('r-admin');
   }
 
+  // Opciones del filtro de Demandante, derivadas de los casos ya cargados
+  // (solo el admin ve todos los demandantes a la vez, por eso solo él tiene este filtro).
+  get demandanteOptions(): string[] {
+    const set = new Set(this.dataSource.data.map(c => c.demandanteRoleName).filter((v): v is string => !!v));
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }
+
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -45,6 +53,7 @@ export class Cases implements OnInit, AfterViewInit {
   ngOnInit() {
     this.displayedColumns = [
       'defendantName', 'document',
+      ...(this.isAdmin ? ['demandante'] : []),
       ...(this.showCoordinatorFeature ? ['coordinator'] : []),
       'observationsCount', 'alert',
       ...(this.isAdmin ? ['delete'] : []),
@@ -63,10 +72,12 @@ export class Cases implements OnInit, AfterViewInit {
       const radicado = c.process.radicado?.toLowerCase() || '';
       const name = this.getDefendantName(c).toLowerCase();
       const document = this.getDocument(c).toLowerCase();
+      const demandante = c.demandanteRoleName || '';
 
       return (!f.radicado || radicado.includes(f.radicado)) &&
         (!f.nombre || name.includes(f.nombre)) &&
-        (!f.documento || document.includes(f.documento));
+        (!f.documento || document.includes(f.documento)) &&
+        (!f.demandante || demandante === f.demandante);
     };
 
     this.dataSource.sortingDataAccessor = (c: Case, column: string) => {
@@ -77,6 +88,8 @@ export class Cases implements OnInit, AfterViewInit {
           return this.getDocument(c).toLowerCase();
         case 'coordinator':
           return this.getCoordinatorName(c).toLowerCase();
+        case 'demandante':
+          return (c.demandanteRoleName || '').toLowerCase();
         case 'observationsCount':
           return this.getObservationsCount(c);
         default:
@@ -94,7 +107,8 @@ export class Cases implements OnInit, AfterViewInit {
     this.dataSource.filter = JSON.stringify({
       radicado: this.filterRadicado.trim().toLowerCase(),
       nombre: this.filterNombre.trim().toLowerCase(),
-      documento: this.filterDocumento.trim().toLowerCase()
+      documento: this.filterDocumento.trim().toLowerCase(),
+      demandante: this.filterDemandante ?? ''
     });
 
     if (this.dataSource.paginator) {
@@ -106,11 +120,16 @@ export class Cases implements OnInit, AfterViewInit {
     this.filterRadicado = '';
     this.filterNombre = '';
     this.filterDocumento = '';
+    this.filterDemandante = null;
     this.applyFilters();
   }
 
   getCoordinatorName(c: Case): string {
     return c.coordinatorName || '-';
+  }
+
+  getDemandanteName(c: Case): string {
+    return c.demandanteRoleName || '-';
   }
 
   getDefendant(c: Case): any | null {
@@ -149,6 +168,8 @@ export class Cases implements OnInit, AfterViewInit {
   }
 
   getAlertLabel(c: Case): string {
+    if (this.caseService.isSuspended(c)) return 'Suspendido';
+
     const color = (c as any).alertColor;
     if (color === 'red') return 'Vencido';
     if (color === 'orange') return 'Por vencer';

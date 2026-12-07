@@ -89,6 +89,32 @@
   text-overflow: ellipsis;
 }
 
+/* ===== TABS ===== */
+.tab-content {
+  padding: 16px;
+}
+
+.tab-label {
+  font-weight: 600;
+}
+
+/* Mismo espacio que antes ocupaba el título dentro de la pestaña (ícono +
+   texto + margin-bottom), ahora en blanco para separar el nombre de la
+   pestaña de la tabla sin repetir el título. */
+.tab-spacer {
+  height: 36px;
+}
+
+/* Resalta la pestaña seleccionada con el color corporativo. */
+.state-tabs {
+  --mat-tab-header-active-ink-bar-color: var(--brand-primary);
+  --mat-tab-header-active-label-text-color: var(--brand-primary);
+  --mat-tab-header-active-focus-label-text-color: var(--brand-primary);
+  --mat-tab-header-active-hover-label-text-color: var(--brand-primary);
+  --mat-tab-header-active-focus-indicator-color: var(--brand-primary);
+  --mat-tab-header-active-hover-indicator-color: var(--brand-primary);
+}
+
 /* ===== SECTION TITLES ===== */
 .section-title {
   display: flex;
