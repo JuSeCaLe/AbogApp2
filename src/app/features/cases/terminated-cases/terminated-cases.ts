@@ -1,7 +1,7 @@
 import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/core';
 import { CaseService } from '../../../core/services/case.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Case } from '../../../core/models/case.model';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -9,6 +9,7 @@ import { MatSort, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { isInsolvenciaScope } from '../../../core/utils/case-scope.util';
 
 // Mismo listado/filtros que Cases, pero restringido a los casos cuya última
 // etapa registrada es "TERMINACIÓN" (ver CaseService.isTerminated) — es la
@@ -33,6 +34,10 @@ export class TerminatedCases implements OnInit, AfterViewInit {
     return this.auth.hasRole('r-admin');
   }
 
+  // true cuando esta pantalla está montada bajo /insolvencias/terminated
+  // (ver app-routing.module.ts) en vez de /cases/terminated.
+  isInsolvencia = false;
+
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -40,15 +45,18 @@ export class TerminatedCases implements OnInit, AfterViewInit {
     private caseService: CaseService,
     private auth: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog
   ) { }
 
   ngOnInit() {
+    this.isInsolvencia = isInsolvenciaScope(this.route);
+
     if (this.isAdmin) {
       this.displayedColumns = ['radicado', 'defendantName', 'document', 'terminatedAt', 'delete', 'actions'];
     }
 
-    this.caseService.getCases().subscribe(cases => {
+    this.caseService.getCases(this.isInsolvencia).subscribe(cases => {
       this.dataSource.data = cases.filter(c => this.caseService.isTerminated(c));
     });
 
@@ -135,7 +143,7 @@ export class TerminatedCases implements OnInit, AfterViewInit {
   }
 
   editCase(c: Case) {
-    this.router.navigate(['/cases', c.id, 'edit']);
+    this.router.navigate([this.isInsolvencia ? '/insolvencias' : '/cases', c.id, 'edit']);
   }
 
   // Solo un admin ve el botón (ver terminated-cases.html); el backend

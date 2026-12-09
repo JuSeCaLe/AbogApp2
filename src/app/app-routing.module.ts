@@ -29,6 +29,16 @@ const routes: Routes = [
           .then(m => m.MemorialsModule)
       },
       {
+        // Mismo módulo de Casos, montado aparte: data.insolvencia hace que
+        // Cases/CaseCreate/TerminatedCases (ver isInsolvenciaScope) se
+        // comporten como el módulo dedicado de Insolvencias en vez de Casos.
+        path: 'insolvencias',
+        canMatch: [roleGuard],
+        data: { roles: ['r-admin', 'r-insolvencias'], insolvencia: true },
+        loadChildren: () => import('./features/cases/cases.module')
+          .then(m => m.CasesModule)
+      },
+      {
         path: 'security',
         canMatch: [roleGuard],
         data: { roles: ['r-admin'] },

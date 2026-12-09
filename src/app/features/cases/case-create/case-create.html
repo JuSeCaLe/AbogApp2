@@ -1,5 +1,5 @@
 <h2 style="margin:0 0 12px 0;">
-  {{ editingId ? 'Editar Caso' : 'Nuevo Caso' }}
+  {{ editingId ? 'Editar Caso' : (isInsolvencia ? 'Nuevo Caso de Insolvencia' : 'Nuevo Caso') }}
 </h2>
 
 <form [formGroup]="caseForm" style="display:grid; gap:14px; max-width:1100px;">
@@ -30,7 +30,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Tipo de proceso</mat-label>
           <mat-select formControlName="processType">
-            <mat-option *ngFor="let t of processTypes" [value]="t.name">{{ t.name }}</mat-option>
+            <mat-option *ngFor="let t of visibleProcessTypes" [value]="t.name">{{ t.name }}</mat-option>
           </mat-select>
           <mat-error *ngIf="caseForm.get('process.processType')?.touched && caseForm.get('process.processType')?.invalid">
             Tipo de proceso es requerido

@@ -47,6 +47,12 @@ export class Dashboard implements OnInit {
     return this.auth.hasRole('r-admin');
   }
 
+  // Un usuario solo-insolvencias no tiene acceso al módulo de Casos normal,
+  // así que su Dashboard debe mostrar únicamente sus casos de Insolvencia.
+  get isInsolvenciaOnly(): boolean {
+    return this.auth.isInsolvenciaOnly;
+  }
+
   constructor(
     private caseService: CaseService,
     private auth: AuthService,
@@ -57,7 +63,7 @@ export class Dashboard implements OnInit {
   ngOnInit() {
     // Los casos terminados ya no se muestran acá — viven solo en el módulo
     // de Casos terminados (ver TerminatedCases).
-    this.caseService.getCases().subscribe(c => {
+    this.caseService.getCases(this.isInsolvenciaOnly).subscribe(c => {
       this.cases = c.filter(x => !this.caseService.isTerminated(x)) as RichCase[];
       this.loading = false;
       this.cdr.detectChanges();
@@ -165,10 +171,10 @@ export class Dashboard implements OnInit {
   }
 
   goToCase(c: Case): void {
-    this.router.navigate(['/cases', c.id, 'edit']);
+    this.router.navigate([this.isInsolvenciaOnly ? '/insolvencias' : '/cases', c.id, 'edit']);
   }
 
   newCase(): void {
-    this.router.navigate(['/cases/new']);
+    this.router.navigate([this.isInsolvenciaOnly ? '/insolvencias/new' : '/cases/new']);
   }
 }

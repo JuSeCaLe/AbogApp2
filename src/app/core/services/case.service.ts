@@ -13,16 +13,21 @@ export class CaseService {
 
   constructor(private http: HttpClient) {}
 
-  getCases(): Observable<Case[]> {
-    return this.http.get<Case[]>(this.baseUrl).pipe(map(cases => this.enrich(cases)));
+  // onlyInsolvencia=true pide el listado del módulo Insolvencias (solo esos
+  // casos); el backend exige rol r-admin o r-insolvencias para ese filtro.
+  // Sin eso, Casos/Dashboard de siempre: el admin ve todo mezclado, y el
+  // resto de usuarios nunca ve ahí los casos de Insolvencia (ver CasesController).
+  getCases(onlyInsolvencia = false): Observable<Case[]> {
+    const params = new HttpParams().set('onlyInsolvencia', onlyInsolvencia);
+    return this.http.get<Case[]>(this.baseUrl, { params }).pipe(map(cases => this.enrich(cases)));
   }
 
   getCaseById(id: number): Observable<Case | undefined> {
     return this.http.get<Case>(`${this.baseUrl}/${id}`).pipe(map(c => this.enrich([c])[0]));
   }
 
-  searchByRadicado(radicado: string): Observable<Case[]> {
-    const params = new HttpParams().set('radicado', radicado.trim());
+  searchByRadicado(radicado: string, onlyInsolvencia = false): Observable<Case[]> {
+    const params = new HttpParams().set('radicado', radicado.trim()).set('onlyInsolvencia', onlyInsolvencia);
     return this.http.get<Case[]>(`${this.baseUrl}/search`, { params }).pipe(map(cases => this.enrich(cases)));
   }
 
@@ -76,8 +81,9 @@ export class CaseService {
 
   // Exporta a Excel los casos visibles para el usuario actual (el backend
   // aplica el mismo filtro por rol-demandante que usa el listado).
-  exportToExcel(): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/export`, { responseType: 'blob' });
+  exportToExcel(onlyInsolvencia = false): Observable<Blob> {
+    const params = new HttpParams().set('onlyInsolvencia', onlyInsolvencia);
+    return this.http.get(`${this.baseUrl}/export`, { params, responseType: 'blob' });
   }
 
   // ===============================

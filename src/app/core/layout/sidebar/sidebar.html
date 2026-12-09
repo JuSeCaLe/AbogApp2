@@ -8,27 +8,46 @@
     <span>Dashboard</span>
   </a>
 
-  <a mat-list-item
-     routerLink="/cases"
-     routerLinkActive="nav-active"
-     [routerLinkActiveOptions]="{ exact: true }">
-    <mat-icon>folder</mat-icon>
-    <span>Casos</span>
-  </a>
+  <ng-container *ngIf="!auth.isInsolvenciaOnly">
+    <a mat-list-item
+       routerLink="/cases"
+       routerLinkActive="nav-active"
+       [routerLinkActiveOptions]="{ exact: true }">
+      <mat-icon>folder</mat-icon>
+      <span>Casos</span>
+    </a>
 
-  <a mat-list-item
-     routerLink="/cases/terminated"
-     routerLinkActive="nav-active">
-    <mat-icon>task_alt</mat-icon>
-    <span>Casos terminados</span>
-  </a>
+    <a mat-list-item
+       routerLink="/cases/terminated"
+       routerLinkActive="nav-active">
+      <mat-icon>task_alt</mat-icon>
+      <span>Casos terminados</span>
+    </a>
 
-  <a mat-list-item
-     routerLink="/memorials"
-     routerLinkActive="nav-active">
-    <mat-icon>description</mat-icon>
-    <span>Memoriales</span>
-  </a>
+    <a mat-list-item
+       routerLink="/memorials"
+       routerLinkActive="nav-active">
+      <mat-icon>description</mat-icon>
+      <span>Memoriales</span>
+    </a>
+  </ng-container>
+
+  <ng-container *ngIf="auth.hasRole('r-admin') || auth.hasRole('r-insolvencias')">
+    <a mat-list-item
+       routerLink="/insolvencias"
+       routerLinkActive="nav-active"
+       [routerLinkActiveOptions]="{ exact: true }">
+      <mat-icon>balance</mat-icon>
+      <span>Insolvencias</span>
+    </a>
+
+    <a mat-list-item
+       routerLink="/insolvencias/terminated"
+       routerLinkActive="nav-active">
+      <mat-icon>task_alt</mat-icon>
+      <span>Insolvencias terminadas</span>
+    </a>
+  </ng-container>
 
   <ng-container *ngIf="auth.hasRole('r-admin')">
 

@@ -102,4 +102,13 @@ export class AuthService {
     const u = this._user$.value;
     return !!u && !this.hasRole('r-admin') && (u.demandantes?.length ?? 0) > 0;
   }
+
+  // true si el usuario SOLO tiene acceso por el rol r-insolvencias: ni admin
+  // ni ligado a ningún demandante (banco). Debe ver únicamente el módulo de
+  // Insolvencias — Casos/Dashboard/Memoriales/Casos terminados quedan fuera
+  // (mismo criterio que CasesController.IsInsolvenciaOnlyUser en el backend).
+  get isInsolvenciaOnly(): boolean {
+    const u = this._user$.value;
+    return !!u && this.hasRole('r-insolvencias') && !this.hasRole('r-admin') && (u.demandantes?.length ?? 0) === 0;
+  }
 }

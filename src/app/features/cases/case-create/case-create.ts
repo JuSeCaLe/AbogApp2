@@ -16,6 +16,9 @@ import { ObligationType } from '../../../core/models/obligation-type.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CoordinatorService } from '../../../core/services/coordinator.service';
 import { Coordinator } from '../../../core/models/coordinator.model';
+import { isInsolvenciaScope } from '../../../core/utils/case-scope.util';
+
+const INSOLVENCIA_PROCESS_TYPE_NAME = 'INSOLVENCIA';
 
 type DemandanteRoleOption = { id: string; name: string };
 
@@ -30,6 +33,11 @@ type ObligationItem = { obligationType: string; number: string };
 export class CaseCreate implements OnInit {
   caseForm!: FormGroup;
   editingId: number | null = null;
+
+  // true cuando esta pantalla está montada bajo /insolvencias (ver
+  // app-routing.module.ts) en vez de /cases — mismo componente, Tipo de
+  // proceso forzado a INSOLVENCIA en vez de ser libre.
+  isInsolvencia = false;
 
   processTypes: ProcessType[] = [];
   courts: Court[] = [];
@@ -66,11 +74,33 @@ export class CaseCreate implements OnInit {
   // la lista con lo que ya viene en su sesión.
   demandanteSelectionError = '';
 
+  // Tipo de proceso visible en el select: en /insolvencias queda forzado a
+  // INSOLVENCIA (único valor, control bloqueado); en /cases, al revés, se
+  // oculta INSOLVENCIA — esos casos solo se crean desde el módulo dedicado.
+  get visibleProcessTypes(): ProcessType[] {
+    return this.processTypes.filter(t =>
+      this.isInsolvencia
+        ? t.name.trim().toUpperCase() === INSOLVENCIA_PROCESS_TYPE_NAME
+        : t.name.trim().toUpperCase() !== INSOLVENCIA_PROCESS_TYPE_NAME
+    );
+  }
+
   ngOnInit() {
+    this.isInsolvencia = isInsolvenciaScope(this.route);
     this.buildForm();
 
     // Catálogos existentes
-    this.processTypeService.refresh().subscribe(r => this.processTypes = r);
+    this.processTypeService.refresh().subscribe(r => {
+      this.processTypes = r;
+
+      if (this.isInsolvencia && !this.editingId) {
+        const insolvencia = r.find(t => t.name.trim().toUpperCase() === INSOLVENCIA_PROCESS_TYPE_NAME);
+        if (insolvencia) {
+          this.caseForm.get('process.processType')?.setValue(insolvencia.name);
+          this.caseForm.get('process.processType')?.disable();
+        }
+      }
+    });
     this.courtService.refresh().subscribe(r => this.courts = r);
     this.catalogService.getProcessRoles().subscribe(r => this.processRoles = r);
 
@@ -398,12 +428,12 @@ export class CaseCreate implements OnInit {
       : this.caseService.createCase(caseToSave);
 
     obs.subscribe(() => {
-      this.router.navigate(['/cases']);
+      this.router.navigate([this.isInsolvencia ? '/insolvencias' : '/cases']);
     });
   }
 
   cancel() {
-    this.router.navigate(['/cases']);
+    this.router.navigate([this.isInsolvencia ? '/insolvencias' : '/cases']);
   }
 
   get formattedCapital(): string {
