@@ -4,6 +4,9 @@ import { PageEvent } from '@angular/material/paginator';
 import { CaseService } from '../../core/services/case.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Case } from '../../core/models/case.model';
+import { getClientParty } from '../../core/utils/case-scope.util';
+import { OptionFilter } from '../../core/utils/option-filter.util';
+import { DashboardFilterStateService } from '../../core/services/dashboard-filter-state.service';
 
 type RichCase = Case & { alertColor: 'red' | 'orange' | 'green'; nextDueDate: Date | null };
 
@@ -27,11 +30,17 @@ export class Dashboard implements OnInit {
   coordinatorFilter: string | null = null;
   demandanteFilter: string | null = null;
 
+  // Texto de búsqueda de cada <mat-select> de filtro (ver OptionFilter).
+  processTypeFilterSearch = new OptionFilter<string>(() => this.processTypeOptions, t => t);
+  courtFilterSearch = new OptionFilter<string>(() => this.courtOptions, c => c);
+  coordinatorFilterSearch = new OptionFilter<string>(() => this.coordinatorOptions, c => c);
+  demandanteFilterSearch = new OptionFilter<string>(() => this.demandanteOptions, d => d);
+
   // ===== Paginación por pestaña (Vencidos / Próximos a vencer / Al día) =====
   // El tamaño de página es compartido entre las 3 tablas; el índice de
   // página es independiente para que cambiar de pestaña no pierda el lugar.
-  pageSize = 5;
-  readonly pageSizeOptions = [5, 10, 25];
+  pageSize = 20;
+  readonly pageSizeOptions = [20, 25, 50, 75, 100];
   private urgentPageIndex = 0;
   private upcomingPageIndex = 0;
   private okPageIndex = 0;
@@ -57,15 +66,30 @@ export class Dashboard implements OnInit {
     private caseService: CaseService,
     private auth: AuthService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private filterState: DashboardFilterStateService
   ) {}
 
   ngOnInit() {
+    // Restaura los filtros de la última visita (ver DashboardFilterStateService):
+    // al entrar a un caso desde acá y volver, no hay que volver a buscar.
+    const saved = this.filterState.restore();
+    if (saved) {
+      this.processTypeFilter = saved.processTypeFilter;
+      this.courtFilter = saved.courtFilter;
+      this.coordinatorFilter = saved.coordinatorFilter;
+      this.demandanteFilter = saved.demandanteFilter;
+    }
+
     // Los casos terminados ya no se muestran acá — viven solo en el módulo
     // de Casos terminados (ver TerminatedCases).
     this.caseService.getCases(this.isInsolvenciaOnly).subscribe(c => {
       this.cases = c.filter(x => !this.caseService.isTerminated(x)) as RichCase[];
       this.loading = false;
+      this.processTypeFilterSearch.refresh();
+      this.courtFilterSearch.refresh();
+      this.coordinatorFilterSearch.refresh();
+      this.demandanteFilterSearch.refresh();
       this.cdr.detectChanges();
     });
   }
@@ -144,6 +168,13 @@ export class Dashboard implements OnInit {
     this.urgentPageIndex = 0;
     this.upcomingPageIndex = 0;
     this.okPageIndex = 0;
+
+    this.filterState.save({
+      processTypeFilter: this.processTypeFilter,
+      courtFilter: this.courtFilter,
+      coordinatorFilter: this.coordinatorFilter,
+      demandanteFilter: this.demandanteFilter
+    });
   }
 
   clearFilters(): void {
@@ -155,8 +186,7 @@ export class Dashboard implements OnInit {
   }
 
   getDefendantName(c: Case): string {
-    const parties = c.partiesInfo as any[];
-    const d = parties?.find(p => p.processRole === 'DEMANDADO');
+    const d = getClientParty(c);
     return d?.person?.split('|')[0]?.trim() ?? '-';
   }
 

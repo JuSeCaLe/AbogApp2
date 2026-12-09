@@ -47,6 +47,13 @@
       <mat-icon>task_alt</mat-icon>
       <span>Insolvencias terminadas</span>
     </a>
+
+    <a mat-list-item
+       routerLink="/insolvencias/memorials"
+       routerLinkActive="nav-active">
+      <mat-icon>description</mat-icon>
+      <span>Memoriales de Insolvencia</span>
+    </a>
   </ng-container>
 
   <ng-container *ngIf="auth.hasRole('r-admin')">

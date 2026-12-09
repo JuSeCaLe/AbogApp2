@@ -61,7 +61,10 @@
         <mat-form-field appearance="outline" style="width:280px;" subscriptSizing="dynamic">
           <mat-label>Memorial</mat-label>
           <mat-select [(ngModel)]="selectedMemorialTemplateId">
-            <mat-option *ngFor="let t of memorialTemplates" [value]="t.id">{{ t.name }}</mat-option>
+            <mat-option>
+              <ngx-mat-select-search [formControl]="memorialTemplateFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+            </mat-option>
+            <mat-option *ngFor="let t of memorialTemplateFilter.filtered" [value]="t.id">{{ t.name }}</mat-option>
           </mat-select>
         </mat-form-field>
 

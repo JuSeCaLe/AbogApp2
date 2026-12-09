@@ -7,32 +7,44 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
         <mat-label>Tipo de proceso</mat-label>
         <mat-select [(ngModel)]="processTypeFilter" (selectionChange)="onFilterChange()">
+          <mat-option>
+            <ngx-mat-select-search [formControl]="processTypeFilterSearch.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
           <mat-option [value]="null">Todos</mat-option>
-          <mat-option *ngFor="let t of processTypeOptions" [value]="t">{{ t }}</mat-option>
+          <mat-option *ngFor="let t of processTypeFilterSearch.filtered" [value]="t">{{ t }}</mat-option>
         </mat-select>
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
         <mat-label>Juzgado</mat-label>
         <mat-select [(ngModel)]="courtFilter" (selectionChange)="onFilterChange()">
+          <mat-option>
+            <ngx-mat-select-search [formControl]="courtFilterSearch.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
           <mat-option [value]="null">Todos</mat-option>
-          <mat-option *ngFor="let c of courtOptions" [value]="c">{{ c }}</mat-option>
+          <mat-option *ngFor="let c of courtFilterSearch.filtered" [value]="c">{{ c }}</mat-option>
         </mat-select>
       </mat-form-field>
 
       <mat-form-field *ngIf="showCoordinatorFeature" appearance="outline" subscriptSizing="dynamic" class="filter-field">
         <mat-label>Coordinador</mat-label>
         <mat-select [(ngModel)]="coordinatorFilter" (selectionChange)="onFilterChange()">
+          <mat-option>
+            <ngx-mat-select-search [formControl]="coordinatorFilterSearch.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
           <mat-option [value]="null">Todos</mat-option>
-          <mat-option *ngFor="let c of coordinatorOptions" [value]="c">{{ c }}</mat-option>
+          <mat-option *ngFor="let c of coordinatorFilterSearch.filtered" [value]="c">{{ c }}</mat-option>
         </mat-select>
       </mat-form-field>
 
       <mat-form-field *ngIf="isAdmin" appearance="outline" subscriptSizing="dynamic" class="filter-field">
         <mat-label>Demandante</mat-label>
         <mat-select [(ngModel)]="demandanteFilter" (selectionChange)="onFilterChange()">
+          <mat-option>
+            <ngx-mat-select-search [formControl]="demandanteFilterSearch.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
           <mat-option [value]="null">Todos</mat-option>
-          <mat-option *ngFor="let d of demandanteOptions" [value]="d">{{ d }}</mat-option>
+          <mat-option *ngFor="let d of demandanteFilterSearch.filtered" [value]="d">{{ d }}</mat-option>
         </mat-select>
       </mat-form-field>
 

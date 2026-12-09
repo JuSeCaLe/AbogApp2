@@ -13,7 +13,10 @@
   <mat-form-field appearance="outline">
     <mat-label>Etapa</mat-label>
     <mat-select formControlName="stageId" [disabled]="filteredStages.length === 0">
-      <mat-option *ngFor="let s of filteredStages" [value]="s.id">{{ s.name }}</mat-option>
+      <mat-option>
+        <ngx-mat-select-search [formControl]="stageSearchFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+      </mat-option>
+      <mat-option *ngFor="let s of stageSearchFilter.filtered" [value]="s.id">{{ s.name }}</mat-option>
     </mat-select>
     <mat-error *ngIf="form.get('stageId')?.hasError('required')">Seleccione la etapa</mat-error>
   </mat-form-field>
@@ -21,7 +24,10 @@
   <mat-form-field appearance="outline" *ngIf="hasSubStages">
     <mat-label>Subetapa</mat-label>
     <mat-select formControlName="subStageId">
-      <mat-option *ngFor="let ss of filteredSubStages" [value]="ss.id">{{ ss.name }}</mat-option>
+      <mat-option>
+        <ngx-mat-select-search [formControl]="subStageSearchFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+      </mat-option>
+      <mat-option *ngFor="let ss of subStageSearchFilter.filtered" [value]="ss.id">{{ ss.name }}</mat-option>
     </mat-select>
   </mat-form-field>
 

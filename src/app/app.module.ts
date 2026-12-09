@@ -14,6 +14,8 @@ import { Login } from './auth/login/login';
 
 /* Angular Material */
 import { MaterialModule } from './shared/material.module';
+import { MatPaginatorIntl } from '@angular/material/paginator';
+import { SpanishPaginatorIntl } from './shared/i18n/spanish-paginator-intl';
 
 
 
@@ -34,6 +36,9 @@ import { MaterialModule } from './shared/material.module';
     SharedModule,
 
     MaterialModule
+  ],
+  providers: [
+    { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl }
   ],
   bootstrap: [App]
 })

@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CatalogService, CatalogProcessType, CatalogStage, CatalogSubStage } from '../../../../core/services/catalog.service';
 import { CaseProcessStage } from '../../../../core/models/case.model';
+import { OptionFilter } from '../../../../core/utils/option-filter.util';
 
 @Component({
   selector: 'app-process-stage-dialog',
@@ -16,6 +17,12 @@ export class ProcessStageDialog implements OnInit {
   processTypes: CatalogProcessType[] = [];
   filteredStages: CatalogStage[] = [];
   filteredSubStages: CatalogSubStage[] = [];
+
+  // Texto de búsqueda de cada <mat-select> (ver OptionFilter); envuelven a
+  // filteredStages/filteredSubStages, que siguen siendo la fuente real
+  // (usada también en save()/ngOnInit para resolver el id elegido).
+  stageSearchFilter = new OptionFilter<CatalogStage>(() => this.filteredStages, s => s.name);
+  subStageSearchFilter = new OptionFilter<CatalogSubStage>(() => this.filteredSubStages, s => s.name);
 
   get isEditing(): boolean {
     return !!this.data?.stage;
@@ -42,6 +49,7 @@ export class ProcessStageDialog implements OnInit {
       const catalogName = this.mapToCatalogName(this.data?.processType ?? '');
       const pt = catalog.find(p => p.name === catalogName);
       this.filteredStages = pt?.stages ?? [];
+      this.stageSearchFilter.refresh();
 
       // En modo edición, preselecciona la etapa/subetapa que ya tenía el
       // registro buscándolas por nombre (el modelo solo guarda el texto,
@@ -51,6 +59,7 @@ export class ProcessStageDialog implements OnInit {
         const matchedStage = this.filteredStages.find(s => this.sameName(s.name, stage.stageName));
         if (matchedStage) {
           this.filteredSubStages = matchedStage.subStages;
+          this.subStageSearchFilter.refresh();
           const matchedSub = matchedStage.subStages.find(ss => this.sameName(ss.name, stage.subStageName));
           this.form.patchValue({ stageId: matchedStage.id, subStageId: matchedSub?.id ?? null }, { emitEvent: false });
         }
@@ -60,6 +69,7 @@ export class ProcessStageDialog implements OnInit {
     this.form.get('stageId')!.valueChanges.subscribe((stageId: number) => {
       const stage = this.filteredStages.find(s => s.id === stageId);
       this.filteredSubStages = stage?.subStages ?? [];
+      this.subStageSearchFilter.refresh();
       this.form.get('subStageId')!.setValue(null, { emitEvent: false });
     });
   }

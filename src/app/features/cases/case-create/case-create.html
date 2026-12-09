@@ -30,7 +30,10 @@
         <mat-form-field appearance="outline">
           <mat-label>Tipo de proceso</mat-label>
           <mat-select formControlName="processType">
-            <mat-option *ngFor="let t of visibleProcessTypes" [value]="t.name">{{ t.name }}</mat-option>
+            <mat-option>
+              <ngx-mat-select-search [formControl]="processTypeFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+            </mat-option>
+            <mat-option *ngFor="let t of processTypeFilter.filtered" [value]="t.name">{{ t.name }}</mat-option>
           </mat-select>
           <mat-error *ngIf="caseForm.get('process.processType')?.touched && caseForm.get('process.processType')?.invalid">
             Tipo de proceso es requerido
@@ -40,7 +43,10 @@
         <mat-form-field appearance="outline">
           <mat-label>Juzgado</mat-label>
           <mat-select formControlName="court">
-            <mat-option *ngFor="let c of courts" [value]="c.name">{{ c.name }}</mat-option>
+            <mat-option>
+              <ngx-mat-select-search [formControl]="courtFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+            </mat-option>
+            <mat-option *ngFor="let c of courtFilter.filtered" [value]="c.name">{{ c.name }}</mat-option>
           </mat-select>
           <mat-error *ngIf="caseForm.get('process.court')?.touched && caseForm.get('process.court')?.invalid">
             Juzgado es requerido
@@ -64,7 +70,10 @@
       <mat-form-field appearance="outline" *ngIf="isDaviviendaRestitucion">
         <mat-label>Coordinador</mat-label>
         <mat-select [formControl]="$any(caseForm.get('coordinatorId'))">
-          <mat-option *ngFor="let co of coordinators" [value]="co.id">{{ co.name }}</mat-option>
+          <mat-option>
+            <ngx-mat-select-search [formControl]="coordinatorFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
+          <mat-option *ngFor="let co of coordinatorFilter.filtered" [value]="co.id">{{ co.name }}</mat-option>
         </mat-select>
         <mat-hint>Requerido para restituciones de Davivienda</mat-hint>
       </mat-form-field>
@@ -82,12 +91,16 @@
       </div>
 
       <mat-form-field appearance="outline">
-        <mat-label>Demandante</mat-label>
+        <mat-label>{{ isInsolvencia ? 'Demandado (Banco)' : 'Demandante' }}</mat-label>
         <mat-select formControlName="demandanteRoleId">
-          <mat-option *ngFor="let d of demandanteRoles" [value]="d.id">{{ d.name }}</mat-option>
+          <mat-option>
+            <ngx-mat-select-search [formControl]="demandanteRoleFilter.searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+          </mat-option>
+          <mat-option *ngFor="let d of demandanteRoleFilter.filtered" [value]="d.id">{{ d.name }}</mat-option>
         </mat-select>
+        <mat-hint *ngIf="isInsolvencia">Anclado: siempre Banco BBVA de Colombia</mat-hint>
         <mat-error *ngIf="caseForm.get('partiesInfo.demandanteRoleId')?.touched && caseForm.get('partiesInfo.demandanteRoleId')?.invalid">
-          Demandante es requerido
+          {{ isInsolvencia ? 'Demandado' : 'Demandante' }} es requerido
         </mat-error>
       </mat-form-field>
 
@@ -101,7 +114,7 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Demandado - Nombre completo</mat-label>
+          <mat-label>{{ isInsolvencia ? 'Demandante (Cliente) - Nombre completo' : 'Demandado - Nombre completo' }}</mat-label>
           <input matInput formControlName="defendantName">
           <mat-error *ngIf="caseForm.get('partiesInfo.defendantName')?.touched && caseForm.get('partiesInfo.defendantName')?.invalid">
             Nombre requerido
@@ -143,7 +156,10 @@
           <mat-form-field appearance="outline">
             <mat-label>Tipo</mat-label>
             <mat-select formControlName="obligationType">
-              <mat-option *ngFor="let t of obligationTypes" [value]="t.id">{{ t.name }}</mat-option>
+              <mat-option>
+                <ngx-mat-select-search [formControl]="obligationTypeFilters[i].searchCtrl" placeholderLabel="Buscar..." noEntriesFoundLabel="Sin resultados"></ngx-mat-select-search>
+              </mat-option>
+              <mat-option *ngFor="let t of obligationTypeFilters[i].filtered" [value]="t.id">{{ t.name }}</mat-option>
             </mat-select>
           </mat-form-field>
 

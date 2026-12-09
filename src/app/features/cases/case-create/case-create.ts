@@ -17,8 +17,16 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CoordinatorService } from '../../../core/services/coordinator.service';
 import { Coordinator } from '../../../core/models/coordinator.model';
 import { isInsolvenciaScope } from '../../../core/utils/case-scope.util';
+import { OptionFilter } from '../../../core/utils/option-filter.util';
 
 const INSOLVENCIA_PROCESS_TYPE_NAME = 'INSOLVENCIA';
+
+// En Insolvencia los roles procesales quedan al revés que en los demás
+// casos: el Demandado es el banco (siempre este, anclado) y el Demandante
+// es el cliente (texto libre, ver buildForm/save). El texto se fija acá y
+// no se toma del nombre real del rol-demandante, para que el documento
+// generado diga siempre esta razón social exacta.
+const INSOLVENCIA_BANK_DISPLAY_NAME = 'BANCO BBVA DE COLOMBIA';
 
 type DemandanteRoleOption = { id: string; name: string };
 
@@ -53,6 +61,14 @@ export class CaseCreate implements OnInit {
   // Coordinador: solo aplica a casos de restitución del demandante
   // Davivienda (ver isDaviviendaRestitucion más abajo).
   coordinators: Coordinator[] = [];
+
+  // Filtros "escribir para buscar" de cada <mat-select> (ver OptionFilter);
+  // el de tipo de obligación es por fila (FormArray), ver obligationTypeFilters.
+  processTypeFilter = new OptionFilter<ProcessType>(() => this.visibleProcessTypes, t => t.name);
+  courtFilter = new OptionFilter<Court>(() => this.courts, c => c.name);
+  coordinatorFilter = new OptionFilter<Coordinator>(() => this.coordinators, c => c.name);
+  demandanteRoleFilter = new OptionFilter<DemandanteRoleOption>(() => this.demandanteRoles, d => d.name);
+  obligationTypeFilters: OptionFilter<ObligationType>[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -92,6 +108,7 @@ export class CaseCreate implements OnInit {
     // Catálogos existentes
     this.processTypeService.refresh().subscribe(r => {
       this.processTypes = r;
+      this.processTypeFilter.refresh();
 
       if (this.isInsolvencia && !this.editingId) {
         const insolvencia = r.find(t => t.name.trim().toUpperCase() === INSOLVENCIA_PROCESS_TYPE_NAME);
@@ -101,20 +118,30 @@ export class CaseCreate implements OnInit {
         }
       }
     });
-    this.courtService.refresh().subscribe(r => this.courts = r);
+    this.courtService.refresh().subscribe(r => { this.courts = r; this.courtFilter.refresh(); });
     this.catalogService.getProcessRoles().subscribe(r => this.processRoles = r);
 
     // Personas existentes (lo dejamos, aunque el MVP no lo requiere)
     this.personService.getPersons().subscribe(r => this.persons = r);
 
-    this.loadDemandanteRoles();
-    this.obligationTypeService.refresh().subscribe(r => this.obligationTypes = r);
+    if (this.isInsolvencia) {
+      this.anchorInsolvenciaBankRole();
+    } else {
+      this.loadDemandanteRoles();
+    }
+    this.obligationTypeService.refresh().subscribe(r => {
+      this.obligationTypes = r;
+      this.obligationTypeFilters.forEach(f => f.refresh());
+    });
 
     // Solo se pide el catálogo si el usuario puede llegar a necesitarlo (el
     // endpoint es admin-o-Davivienda, ver CoordinadoresController): evita un
     // 403 innecesario para usuarios de otros demandantes (Bancolombia/BBVA).
     if (this.auth.hasRole('r-admin') || this.auth.hasRole('Davivienda')) {
-      this.coordinatorService.refresh().subscribe(r => this.coordinators = r.filter(x => x.active));
+      this.coordinatorService.refresh().subscribe(r => {
+        this.coordinators = r.filter(x => x.active);
+        this.coordinatorFilter.refresh();
+      });
     }
 
     this.caseForm.get('process.court')!.valueChanges.subscribe((courtName: string) => {
@@ -149,12 +176,14 @@ export class CaseCreate implements OnInit {
         this.demandanteRoles = roles
           .filter(r => r.isDemandante && r.active)
           .map(r => ({ id: r.id, name: r.name }));
+        this.demandanteRoleFilter.refresh();
       });
       return;
     }
 
     const demandantes = this.auth.snapshot?.demandantes ?? [];
     this.demandanteRoles = demandantes.map(d => ({ id: d.id, name: d.name }));
+    this.demandanteRoleFilter.refresh();
 
     const demandanteRoleIdCtrl = this.caseForm.get('partiesInfo.demandanteRoleId');
     if (demandantes.length === 1) {
@@ -163,6 +192,27 @@ export class CaseCreate implements OnInit {
     } else if (demandantes.length === 0) {
       this.demandanteSelectionError = 'Su usuario no está vinculado a ningún rol de demandante. Contacte a un administrador.';
     }
+  }
+
+  // En Insolvencia el campo (internamente "demandanteRoleId", ver modelo
+  // de Case) queda anclado al banco, que en estos casos actúa como
+  // Demandado: no se deja elegir, se resuelve siempre contra el mismo rol
+  // (ver CasesController.GetInsolvenciaBankRole) y se bloquea el control.
+  private anchorInsolvenciaBankRole() {
+    this.caseService.getInsolvenciaBankRole().subscribe({
+      next: role => {
+        this.demandanteRoles = [{ id: role.id, name: INSOLVENCIA_BANK_DISPLAY_NAME }];
+        this.demandanteRoleFilter.refresh();
+        const ctrl = this.caseForm.get('partiesInfo.demandanteRoleId');
+        ctrl?.setValue(role.id);
+        ctrl?.disable();
+      },
+      error: () => {
+        this.demandanteSelectionError =
+          `No existe un rol-demandante con "BBVA" en el nombre. Créelo en Seguridad > Roles ` +
+          `(marcado como Demandante) antes de crear casos de Insolvencia.`;
+      }
+    });
   }
 
   // Solo las restituciones del demandante Davivienda usan coordinador (ver
@@ -271,11 +321,15 @@ export class CaseCreate implements OnInit {
         number: [o?.number ?? '', [Validators.required, Validators.minLength(2)]]
       })
     );
+    // Cada fila tiene su propio texto de búsqueda (ver OptionFilter); todas
+    // comparten el mismo catálogo (this.obligationTypes).
+    this.obligationTypeFilters.push(new OptionFilter<ObligationType>(() => this.obligationTypes, t => t.name));
   }
 
   removeObligationItem(i: number) {
     if (this.obligationsItemsArray.length <= 1) return;
     this.obligationsItemsArray.removeAt(i);
+    this.obligationTypeFilters.splice(i, 1);
   }
 
   // ---------- Load ----------
@@ -324,6 +378,7 @@ export class CaseCreate implements OnInit {
     // obligaciones: si vienes de string, no podemos reconstruir items; si ya hay items, sí
     const fin: any = c.financialInfo as any;
     this.obligationsItemsArray.clear();
+    this.obligationTypeFilters = [];
     if (fin?.obligationsItems?.length) {
       fin.obligationsItems.forEach((o: ObligationItem) => this.addObligationItem(o));
     } else {
@@ -371,13 +426,20 @@ export class CaseCreate implements OnInit {
       defendantDocument: String(v.partiesInfo.defendantDocument).trim()
     };
 
-    // el demandante ahora viaja como Case.demandanteRoleId (campo de primer nivel);
-    // partiesInfo solo conserva al demandado (texto libre)
     // Formato estándar "Nombre|Tipo|Documento" (mismo criterio que usa el
     // listado de casos y la exportación a Excel para separar nombre/cédula).
-    const partiesInfoArray = [
-      { processRole: 'DEMANDADO', person: `${partiesInfoMvp.defendantName}|CC|${partiesInfoMvp.defendantDocument}` }
-    ];
+    // En Insolvencia los roles quedan al revés: el texto libre es el
+    // Demandante (cliente) y el Demandado queda anclado al banco (ver
+    // anchorInsolvenciaBankRole); en el resto de casos, Case.demandanteRoleId
+    // ya es el demandante y partiesInfo solo conserva al demandado (texto libre).
+    const partiesInfoArray = this.isInsolvencia
+      ? [
+          { processRole: 'DEMANDADO', person: `${INSOLVENCIA_BANK_DISPLAY_NAME}|NIT|` },
+          { processRole: 'DEMANDANTE', person: `${partiesInfoMvp.defendantName}|CC|${partiesInfoMvp.defendantDocument}` }
+        ]
+      : [
+          { processRole: 'DEMANDADO', person: `${partiesInfoMvp.defendantName}|CC|${partiesInfoMvp.defendantDocument}` }
+        ];
 
     const filedAtStr = this.toYmd(v.process.filedAt);
     // // si cambiaste otras fechas:

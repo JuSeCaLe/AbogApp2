@@ -11,6 +11,7 @@ import { SharedModule } from '../../shared/shared.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ProcessStageDialog } from './case-edit/process-stage-dialog/process-stage-dialog';
 import { ProceduralNoteDialog } from './case-edit/procedural-note-dialog/procedural-note-dialog';
+import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 
 
 @NgModule({
@@ -28,7 +29,8 @@ import { ProceduralNoteDialog } from './case-edit/procedural-note-dialog/procedu
     MaterialModule,
     SharedModule,
     ReactiveFormsModule,
-    FormsModule
+    FormsModule,
+    NgxMatSelectSearchModule
   ]
 })
 export class CasesModule { }

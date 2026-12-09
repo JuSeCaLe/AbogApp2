@@ -10,6 +10,8 @@ import { ProcessStageDialog } from './process-stage-dialog/process-stage-dialog'
 import { ProceduralNoteDialog } from './procedural-note-dialog/procedural-note-dialog';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { MatDialog } from '@angular/material/dialog';
+import { getClientParty } from '../../../core/utils/case-scope.util';
+import { OptionFilter } from '../../../core/utils/option-filter.util';
 
 @Component({
   selector: 'app-case-edit',
@@ -53,6 +55,7 @@ export class CaseEdit implements OnInit {
   selectedMemorialTemplateId: number | null = null;
   generatingMemorial = false;
   memorialError = '';
+  memorialTemplateFilter = new OptionFilter<MemorialTemplate>(() => this.memorialTemplates, t => t.name);
 
   constructor(
     private route: ActivatedRoute,
@@ -66,7 +69,10 @@ export class CaseEdit implements OnInit {
 
   ngOnInit(): void {
     this.caseId = Number(this.route.snapshot.paramMap.get('id'));
-    this.memorialService.getTemplates().subscribe(t => this.memorialTemplates = t);
+    this.memorialService.getTemplates().subscribe(t => {
+      this.memorialTemplates = t;
+      this.memorialTemplateFilter.refresh();
+    });
     this.loadCase();
   }
 
@@ -350,8 +356,8 @@ export class CaseEdit implements OnInit {
   }
 
   get defendantText(): string {
-    const parties = this.caseData?.partiesInfo as any[];
-    const defendant = parties?.find(p => p.processRole === 'DEMANDADO');
+    if (!this.caseData) return 'Demandado no registrado';
+    const defendant = getClientParty(this.caseData);
     return defendant?.person ?? 'Demandado no registrado';
   }
 }

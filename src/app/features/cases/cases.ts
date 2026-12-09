@@ -9,7 +9,8 @@ import { MatSort, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
-import { isInsolvenciaScope } from '../../core/utils/case-scope.util';
+import { isInsolvenciaScope, getClientParty } from '../../core/utils/case-scope.util';
+import { OptionFilter } from '../../core/utils/option-filter.util';
 
 @Component({
   selector: 'app-cases',
@@ -51,6 +52,8 @@ export class Cases implements OnInit, AfterViewInit {
     return [...set].sort((a, b) => a.localeCompare(b));
   }
 
+  demandanteFilterSearch = new OptionFilter<string>(() => this.demandanteOptions, d => d);
+
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -79,6 +82,7 @@ export class Cases implements OnInit, AfterViewInit {
     // del listado como de cualquier filtro, no solo se ocultan visualmente.
     this.caseService.getCases(this.isInsolvencia).subscribe(cases => {
       this.dataSource.data = cases.filter(c => !this.caseService.isTerminated(c));
+      this.demandanteFilterSearch.refresh();
     });
 
     this.dataSource.filterPredicate = (c: Case, filter: string) => {
@@ -147,11 +151,7 @@ export class Cases implements OnInit, AfterViewInit {
   }
 
   getDefendant(c: Case): any | null {
-    const parties = c.partiesInfo as any[];
-
-    if (!Array.isArray(parties)) return null;
-
-    return parties.find(p => p.processRole === 'DEMANDADO') ?? null;
+    return getClientParty(c);
   }
 
   getDefendantName(c: Case): string {

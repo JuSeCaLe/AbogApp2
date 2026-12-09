@@ -39,6 +39,16 @@ const routes: Routes = [
           .then(m => m.CasesModule)
       },
       {
+        // Mismo módulo de Memoriales, montado aparte: data.insolvencia hace
+        // que Memorials (ver isInsolvenciaScope) liste y genere solo sobre
+        // casos de Insolvencia.
+        path: 'insolvencias/memorials',
+        canMatch: [roleGuard],
+        data: { roles: ['r-admin', 'r-insolvencias'], insolvencia: true },
+        loadChildren: () => import('./features/memorials/memorials.module')
+          .then(m => m.MemorialsModule)
+      },
+      {
         path: 'security',
         canMatch: [roleGuard],
         data: { roles: ['r-admin'] },

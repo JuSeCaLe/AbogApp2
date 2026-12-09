@@ -1,4 +1,5 @@
 import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { SelectionModel } from '@angular/cdk/collections';
 import { MatPaginator } from '@angular/material/paginator';
@@ -9,6 +10,8 @@ import { CaseService } from '../../core/services/case.service';
 import { MemorialService } from '../../core/services/memorial.service';
 import { Case } from '../../core/models/case.model';
 import { MemorialTemplate } from '../../core/models/memorial.model';
+import { isInsolvenciaScope, getClientParty } from '../../core/utils/case-scope.util';
+import { OptionFilter } from '../../core/utils/option-filter.util';
 
 @Component({
   selector: 'app-memorials',
@@ -23,11 +26,13 @@ export class Memorials implements OnInit, AfterViewInit {
 
   templates: MemorialTemplate[] = [];
   selectedTemplateId: number | null = null;
+  templateFilter = new OptionFilter<MemorialTemplate>(() => this.templates, t => t.name);
 
   filterRadicado = '';
   loading = true;
   generating = false;
   error = '';
+  isInsolvencia = false;
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -35,16 +40,22 @@ export class Memorials implements OnInit, AfterViewInit {
   constructor(
     private caseService: CaseService,
     private memorialService: MemorialService,
-    private location: Location
+    private location: Location,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
-    this.caseService.getCases().subscribe(cases => {
+    this.isInsolvencia = isInsolvenciaScope(this.route);
+
+    this.caseService.getCases(this.isInsolvencia).subscribe(cases => {
       this.dataSource.data = cases;
       this.loading = false;
     });
 
-    this.memorialService.getTemplates().subscribe(t => this.templates = t);
+    this.memorialService.getTemplates().subscribe(t => {
+      this.templates = t;
+      this.templateFilter.refresh();
+    });
 
     this.dataSource.filterPredicate = (c: Case, filter: string) =>
       (c.process.radicado?.toLowerCase() || '').includes(filter);
@@ -61,8 +72,7 @@ export class Memorials implements OnInit, AfterViewInit {
   }
 
   getDefendantName(c: Case): string {
-    const parties = c.partiesInfo as any[];
-    const defendant = Array.isArray(parties) ? parties.find(p => p.processRole === 'DEMANDADO') : null;
+    const defendant = getClientParty(c);
     if (!defendant?.person) return '-';
     return String(defendant.person).split('|')[0]?.trim() || '-';
   }

@@ -9,7 +9,7 @@ import { MatSort, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { isInsolvenciaScope } from '../../../core/utils/case-scope.util';
+import { isInsolvenciaScope, getClientParty } from '../../../core/utils/case-scope.util';
 
 // Mismo listado/filtros que Cases, pero restringido a los casos cuya última
 // etapa registrada es "TERMINACIÓN" (ver CaseService.isTerminated) — es la
@@ -112,9 +112,7 @@ export class TerminatedCases implements OnInit, AfterViewInit {
   }
 
   getDefendant(c: Case): any | null {
-    const parties = c.partiesInfo as any[];
-    if (!Array.isArray(parties)) return null;
-    return parties.find(p => p.processRole === 'DEMANDADO') ?? null;
+    return getClientParty(c);
   }
 
   getDefendantName(c: Case): string {

@@ -22,6 +22,13 @@ export class CaseService {
     return this.http.get<Case[]>(this.baseUrl, { params }).pipe(map(cases => this.enrich(cases)));
   }
 
+  // Rol-demandante (banco) al que deben quedar anclados los casos de
+  // Insolvencia como Demandado (ver case-create.ts). Requiere rol r-admin o
+  // r-insolvencias; el backend lo resuelve por nombre, no por id fijo.
+  getInsolvenciaBankRole(): Observable<{ id: string; name: string }> {
+    return this.http.get<{ id: string; name: string }>(`${this.baseUrl}/insolvencia-bank-role`);
+  }
+
   getCaseById(id: number): Observable<Case | undefined> {
     return this.http.get<Case>(`${this.baseUrl}/${id}`).pipe(map(c => this.enrich([c])[0]));
   }
